@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>德公實驗室：策略攻略</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <script>
+        window.tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        lab: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        amber: { 400: '#fbbf24', 500: '#f59e0b' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; background-color: #f8fafc; }
+        
+        /* 總控台背景視覺 */
+        .hero-bg {
+            background: linear-gradient(135deg, #075985 0%, #0c4a6e 100%);
+            position: relative;
+            overflow: hidden;
+            border-radius: 0 0 3rem 3rem;
+        }
+
+        .hero-bg::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(14, 165, 233, 0.15) 0%, transparent 50%),
+                linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            z-index: 1;
+        }
+
+        /* 模擬器容器風格 */
+        .reaction-chamber {
+            border: 3px solid rgba(168, 85, 247, 0.4);
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.15), inset 0 0 15px rgba(168, 85, 247, 0.05);
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 2rem;
+            position: relative;
+        }
+
+        .floating-sphere {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+
+        .chart-container { position: relative; width: 100%; max-width: 600px; height: 350px; margin: 0 auto; }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .trace-card {
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .trace-card:hover { transform: scale(1.05); }
+
+        .comic-bubble {
+            position: relative;
+            background: #fff;
+            border: 2px solid #1e293b;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            box-shadow: 6px 6px 0px #1e293b;
+        }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b border-slate-200 z-50 flex-none px-6">
+        <div class="max-w-7xl mx-auto flex justify-between h-16 items-center">
+            <div class="flex items-center gap-2">
+                <div class="w-10 h-10 bg-lab-600 rounded-lg flex items-center justify-center text-white font-bold shadow-lg">
+                    <i class="fas fa-flask"></i>
+                </div>
+                <span class="font-bold text-xl tracking-tight text-slate-800">德公實驗室 <span class="text-xs font-normal text-slate-400 ml-1">策略攻略 v3.6</span></span>
+            </div>
+            <div class="flex items-center space-x-2">
+                <button onclick="app.nav('dashboard')" class="hover:bg-slate-50 px-4 py-2 rounded-full text-sm font-medium transition-all">總控台</button>
+                <button onclick="app.nav('strategies')" class="bg-lab-600 text-white px-5 py-2 rounded-full text-sm font-bold shadow-lg hover:bg-lab-700 transition-all">實驗策略</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main id="main-container" class="flex-1 overflow-y-auto bg-slate-50 relative">
+        
+        <!-- View: Dashboard -->
+        <div id="view-dashboard" class="animate-fade-in">
+            <section class="hero-bg py-24 px-8 relative text-white">
+                <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-12 relative z-10">
+                    <div class="text-left space-y-6 flex-1">
+                        <div class="inline-block bg-white/10 backdrop-blur px-4 py-1 rounded-full text-sky-200 text-xs font-black uppercase tracking-widest border border-white/20">
+                            Moral & Values Education
+                        </div>
+                        <h1 class="text-5xl md:text-6xl font-black leading-tight">
+                            德公實驗室<br><span class="text-amber-400 italic">策略攻略</span>
+                        </h1>
+                        <p class="text-lg text-sky-100/80 max-w-xl leading-relaxed">
+                            從單向教條轉向雙向共鳴。掌握課堂氛圍與引導技巧，在學生心中種下正確價值的種子。
+                        </p>
+                        <div class="flex gap-4 pt-4">
+                            <button onclick="app.nav('strategies')" class="bg-amber-500 text-white px-10 py-4 rounded-2xl font-black shadow-xl shadow-amber-900/20 hover:scale-105 transition-all">
+                                進入實驗策略頁 <i class="fas fa-microscope ml-2"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="max-w-6xl mx-auto py-16 px-6">
+                <div class="grid md:grid-cols-2 gap-10 items-start">
+                    <div class="bg-white rounded-[2.5rem] p-8 border border-slate-200 shadow-sm">
+                        <h2 class="text-2xl font-black text-slate-800 mb-6 flex items-center gap-3">
+                            <i class="fas fa-balance-scale text-lab-600"></i> 教學模式效能對比
+                        </h2>
+                        <div class="flex gap-2 mb-6">
+                            <button onclick="app.updateComparison('traditional')" id="btn-trad" class="flex-1 py-3 px-4 rounded-xl text-sm font-bold border-2 transition-all border-slate-800 bg-slate-800 text-white shadow-lg">傳統工具學科</button>
+                            <button onclick="app.updateComparison('moral')" id="btn-moral" class="flex-1 py-3 px-4 rounded-xl text-sm font-bold border-2 transition-all border-lab-600 bg-lab-600 text-white shadow-lg">德育策略模式</button>
+                        </div>
+                        <div id="comparison-content" class="bg-slate-50 rounded-3xl p-6 min-h-[200px]"></div>
+                    </div>
+                    <div class="bg-white rounded-[2.5rem] p-8 border border-slate-200 shadow-sm flex flex-col items-center">
+                        <h3 class="text-sm font-black text-slate-400 uppercase tracking-widest mb-6">價值教育維度圖</h3>
+                        <div class="chart-container">
+                            <canvas id="comparisonChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- View: Strategies -->
+        <div id="view-strategies" class="max-w-6xl mx-auto py-12 px-6 hidden animate-fade-in">
+            <div class="mb-10 flex justify-between items-end">
+                <div>
+                    <h2 class="text-4xl font-black text-slate-900">實驗策略集</h2>
+                    <p class="text-slate-500 mt-2">點擊解鎖五大核心引導模組與模擬教具</p>
+                </div>
+                <button onclick="app.nav('dashboard')" class="text-lab-600 hover:underline text-sm font-bold">返回總部</button>
+            </div>
+            <div id="strategy-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+        </div>
+
+        <!-- Strategy Modal -->
+        <div id="strategy-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-6xl max-h-[90vh] rounded-[3.5rem] shadow-2xl flex flex-col animate-fade-in overflow-hidden border-4 border-white">
+                <div id="modal-header" class="p-8 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                    <div>
+                        <span id="modal-chapter" class="text-xs font-black text-lab-600 uppercase tracking-widest">CHAPTER</span>
+                        <h2 id="modal-title" class="text-2xl font-bold text-slate-900">Title</h2>
+                    </div>
+                    <button onclick="app.closeModal()" class="w-12 h-12 rounded-full bg-white border border-slate-200 flex items-center justify-center hover:bg-red-50 transition-all">
+                        <i class="fas fa-times text-slate-500"></i>
+                    </button>
+                </div>
+                
+                <div class="flex-1 overflow-y-auto p-8 md:p-12">
+                    <div id="modal-layout" class="grid md:grid-cols-12 gap-12">
+                        <!-- Left: Info -->
+                        <div class="md:col-span-5 space-y-10">
+                            <div class="bg-lab-50 p-7 rounded-[2rem] border-2 border-lab-100 relative">
+                                <div class="absolute -top-4 -left-4 w-12 h-12 bg-lab-600 text-white rounded-2xl flex items-center justify-center shadow-xl">
+                                    <i class="fas fa-quote-left"></i>
+                                </div>
+                                <h4 class="font-black text-lab-800 mb-2">教學核心</h4>
+                                <p id="modal-metaphor" class="text-slate-600 text-sm italic leading-relaxed"></p>
+                            </div>
+                            
+                            <div class="space-y-6">
+                                <h4 class="font-black text-slate-800 text-xl flex items-center gap-2">
+                                    <i class="fas fa-clipboard-check text-teal-500"></i> 攻略重點
+                                </h4>
+                                <ul id="modal-points" class="space-y-4"></ul>
+                            </div>
+                        </div>
+
+                        <!-- Right: Interactive Simulator -->
+                        <div class="md:col-span-7">
+                            <div id="sim-container" class="reaction-chamber p-10 h-full min-h-[500px] flex flex-col border-2 overflow-y-auto">
+                                <div class="mb-6 flex justify-between items-center">
+                                    <h4 class="font-black text-purple-600 text-xs uppercase tracking-widest flex items-center gap-2">
+                                        <i class="fas fa-play fa-sm"></i> 互動教學模擬器
+                                    </h4>
+                                    <span id="case-counter" class="hidden text-xs font-bold text-lab-600 bg-lab-100 px-3 py-1 rounded-full"></span>
+                                </div>
+                                <div id="modal-interactive-content" class="flex-1 flex flex-col relative">
+                                    <!-- Content Injected via JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const app = {
+            state: {
+                currentView: 'dashboard',
+                comparisonMode: 'moral',
+                currentDilemma: null,
+                selectedOption: null
+            },
+
+            data: {
+                comparison: {
+                    traditional: {
+                        target: "單向傳遞固定知識與技能",
+                        material: "固定的教科書與正確答案",
+                        role: "知識的發射器 (Broadcaster)",
+                        eval: "量化分數與標準測驗",
+                        chartData: [90, 20, 30, 85, 25],
+                        desc: "側重知識接收與記憶，教學路徑相對封閉且單一。"
+                    },
+                    moral: {
+                        target: "引發價值共鳴與認同",
+                        material: "流動的情境藍本與生活",
+                        role: "價值的催化劑 (Catalyst)",
+                        eval: "質性的學習痕跡與變化",
+                        chartData: [40, 95, 85, 45, 95],
+                        desc: "側重在情境中進行反應，老師負責在關鍵時刻引發學生深度思考。"
+                    }
+                },
+                strategies: [
+                    { id: 1, chapter: "第一章", title: "課堂氣氛營造", icon: "fa-temperature-low", color: "text-blue-500", metaphor: "氣氛是價值的空氣。一個充滿尊重、安全感的空間，能讓學生的心房自然打開。", points: ["<b>不要做主角：</b> 根據學生的年齡，靈活切換引導模式。","<b>氛圍即訊息：</b> 安全感是學生進行價值反思的前提。"] },
+                    { id: 2, chapter: "第二章", title: "學生參與模式", icon: "fa-broadcast-tower", color: "text-amber-500", metaphor: "參與度決定了吸收率。低年級需要結構框架，高年級需要心理燃點。", points: ["針對年級進行調頻：結構化 vs 動態激勵。","透過多元互動，激發學生的主體意識。"] },
+                    { id: 3, chapter: "第三章", title: "教材處理方式", icon: "fa-edit", color: "text-emerald-500", metaphor: "教材只是藍本。主廚需精準剪裁，將僵硬的文字轉化為動人的課堂劇場。", points: ["拒絕照本宣科：將教材與學生生活同頻共振。","專業剪裁：為了特定班級學生進行二次創作。"] },
+                    { id: 4, chapter: "第四章", title: "善用「學習痕跡」鞏固價值觀", icon: "fa-anchor", color: "text-indigo-500", metaphor: "學習痕跡是具體的。當行為偏差出現時，痕跡就是最好的即時教育證言。", points: ["視覺化錨點：將討論產出張貼為牆上持久的提醒。","即時引用：在日常經營中建立價值觀的行為錨點。"] },
+                    { id: 5, chapter: "第五章", title: "把握「價值澄清」的黃金機會", icon: "fa-bolt", color: "text-rose-500", metaphor: "當學生說出「歪理」時，是教育的大發現時刻。引發思考比直接糾正更有效。", points: ["把握黃金時刻：偏差言論是深化的「金礦」。","引導澄清：運用提問引導學生反思、選擇並珍惜。"] }
+                ],
+                traces: {
+                    "責任感": ["課後清潔 (垃圾分類與桌面整潔)", "隊長職責 (隊員訓練與器材管理)", "準時提交全組專題報告"],
+                    "堅毅": ["體育訓練中受傷仍堅持完成計時", "認真攻克難度極高的數學難題", "校園長跑賽事中努力跑向終點"],
+                    "禮貌": ["見到校工與清潔人員主動問好", "借用物資時使用禮貌用語並道謝", "在圖書館內保持安靜，不打擾他人"],
+                    "尊重": ["聆聽同學發表截然不同的意見", "愛護公物，不隨便翻動他人物品", "遵守小組討論中的發言順序規則"]
+                },
+                dilemmas: [
+                    {
+                        id: 0,
+                        title: "誠實與正直",
+                        situation: "最好的朋友在重要考試中作弊被你目睹。若沒人承認，全班都要接受重考懲罰。你會如何選擇？",
+                        optionA: "向老師舉報（選擇誠實與規則）",
+                        explanationA: ["當舉報可能會失去朋友時，正直的價值在哪裡？", "誠實是為了遵守校規，還是為了對自己的人生負責？", "如果因為怕失去友誼而沈默，我們還能建立真實的互信嗎？"],
+                        optionB: "保持沈默（選擇義氣與友誼）",
+                        explanationB: ["沈默是真正的保護朋友，還是助長他逃避後果？", "當個人的義氣與群體的公平衝突時，天平該如何傾斜？", "如果每個人都選擇沈默，這個班級的信用體系會變得怎樣？"]
+                    },
+                    {
+                        id: 1,
+                        title: "責任與公平",
+                        situation: "分組作業明天到期，組員阿明卻一直找藉口不做事。如果你不幫他補完，全組的分數都會變得很低。",
+                        optionA: "通宵幫他補上（選擇承擔責任）",
+                        explanationA: ["過度的代勞，是在幫助同學還是剝奪他學習責任的機會？", "如果團隊的工作由你一人扛起，這對其他努力的同學公平嗎？", "維持「表面的和諧」與「真實的責任感」，哪一個對班級發展更重要？"],
+                        optionB: "如實向老師報告（維護公平與制度）",
+                        explanationB: ["向老師報告是為了「告狀」，還是為了建立公正的合作機制？", "面對不負責任的行為，選擇直接反映需要多大的勇氣？", "我們該如何引導不配合的組員，讓他也體驗到參與的意義？"]
+                    },
+                    {
+                        id: 2,
+                        title: "誠信與私欲",
+                        situation: "在操場撿到了一張 100 元鈔票，四周完全沒人。這筆錢剛好可以買你夢寐以求的科學模型。",
+                        optionA: "交給校務處（選擇誠信與歸還）",
+                        explanationA: ["在無人監督的情況下，支持你做出正確行為的動機是什麼？", "物質的滿足感很快會消失，但品格的踏實感能持續多久？", "如果遺失錢的人是你的父母，你希望拾獲者如何處理這筆錢？"],
+                        optionB: "據為己有（選擇當下渴望）",
+                        explanationB: ["「沒人看見」是否等同於行為不需要負擔道德責任？", "當欲望與良知在腦海中對話時，哪一個聲音聽起來更有道理？", "如果每個人都順從利益而忽視誠信，社會的互信還能運作嗎？"]
+                    },
+                    {
+                        id: 3,
+                        title: "堅毅與放棄",
+                        situation: "你正在參加校園馬拉松，跑了一半覺得呼吸困難、雙腿發軟，想在下一個轉角停下來。但如果放棄，這幾個月的練習就白費了。",
+                        optionA: "堅持跑完全程（選擇堅毅與突破）",
+                        explanationA: ["當身體感到極度疲累時，支持你繼續向前的信念來自哪裡？", "完成這場馬拉松，對你超越自我的意義是什麼？", "你認為「堅毅」這項品質，在未來面對更大的挑戰時有什麼幫助？"],
+                        optionB: "停下來休息（選擇舒適與放棄）",
+                        explanationB: ["你認為適時停下是必要的自我照顧，還是對困難的一種退縮？", "這一次的選擇，會如何影響你下次面對類似困難時的心態？", "除了完全停下，有沒有其他既能顧及身體又能展現堅持的方法？"]
+                    },
+                    {
+                        id: 4,
+                        title: "禮貌與情緒",
+                        situation: "你剛被老師批評，心情非常糟糕。這時校工阿姨主動跟你打招呼問好，你現在完全不想說話。",
+                        optionA: "強打精神禮貌回禮（選擇禮貌與體恤）",
+                        explanationA: ["即使心情不好仍能體諒他人，這展現了你怎樣的個人修養？", "對校工阿姨的一句問候，對於營造和諧的校園關係有什麼幫助？", "選擇尊重他人而非宣洩情緒，你覺得這對你的情緒管理有幫助嗎？"],
+                        optionB: "視而不見直接走過（選擇宣洩情緒）",
+                        explanationB: ["我們的情緒狀態，是否可以成為忽視他人善意的正當理由？", "如果忽視他人成為一種習慣，你覺得身邊的人會如何看待你？", "當我們感到難受時，該如何既能處理情緒又不傷害到基本的社交禮貌？"]
+                    }
+                ]
+            },
+
+            init: function() {
+                this.initChart();
+                this.updateComparison('moral');
+                this.renderStrategyCards();
+            },
+
+            nav: function(id) {
+                document.getElementById('view-dashboard').classList.add('hidden');
+                document.getElementById('view-strategies').classList.add('hidden');
+                document.getElementById(`view-${id}`).classList.remove('hidden');
+            },
+
+            chartInstance: null,
+            initChart: function() {
+                const ctx = document.getElementById('comparisonChart').getContext('2d');
+                this.chartInstance = new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['知識精準', '價值共鳴', '教材靈活', '場域穩定', '轉化動能'],
+                        datasets: [{
+                            data: [0,0,0,0,0],
+                            backgroundColor: 'rgba(2, 132, 199, 0.2)',
+                            borderColor: '#0284c7',
+                            borderWidth: 2,
+                            pointBackgroundColor: '#0284c7'
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, scales: { r: { suggestedMin: 0, suggestedMax: 100, ticks: { display: false } } }, plugins: { legend: { display: false } } }
+                });
+            },
+
+            updateComparison: function(mode) {
+                const data = this.data.comparison[mode];
+                const btnTrad = document.getElementById('btn-trad');
+                const btnMoral = document.getElementById('btn-moral');
+                const content = document.getElementById('comparison-content');
+                if (mode === 'traditional') {
+                    btnTrad.className = "flex-1 py-3 px-4 rounded-xl text-sm font-bold border-2 border-slate-800 bg-slate-800 text-white shadow-lg";
+                    btnMoral.className = "flex-1 py-3 px-4 rounded-xl text-sm font-bold border-2 border-slate-200 text-slate-400 bg-white";
+                } else {
+                    btnMoral.className = "flex-1 py-3 px-4 rounded-xl text-sm font-bold border-2 border-lab-600 bg-lab-600 text-white shadow-lg";
+                    btnTrad.className = "flex-1 py-3 px-4 rounded-xl text-sm font-bold border-2 border-slate-200 text-slate-400 bg-white";
+                }
+                content.innerHTML = `<div class="space-y-4 animate-fade-in text-sm"><p><strong>教學核心：</strong>${data.target}</p><p><strong>教材角色：</strong>${data.material}</p><p><strong>教師角色：</strong>${data.role}</p><p class="text-xs text-slate-500 italic mt-4 p-3 bg-white rounded-xl border border-slate-100">${data.desc}</p></div>`;
+                this.chartInstance.data.datasets[0].data = data.chartData;
+                this.chartInstance.update();
+            },
+
+            renderStrategyCards: function() {
+                const grid = document.getElementById('strategy-grid');
+                grid.innerHTML = this.data.strategies.map(s => `
+                    <div onclick="app.openStrategy(${s.id})" class="bg-white rounded-[2rem] p-8 border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-2 transition-all cursor-pointer group relative overflow-hidden">
+                        <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-125 transition-transform"><i class="fas ${s.icon} text-9xl"></i></div>
+                        <div class="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center text-2xl ${s.color} mb-6 group-hover:bg-lab-600 group-hover:text-white transition-all shadow-inner"><i class="fas ${s.icon}"></i></div>
+                        <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">${s.chapter}</span>
+                        <h3 class="text-xl font-black text-slate-800 mt-1 mb-3">${s.title}</h3>
+                        <p class="text-sm text-slate-500 leading-relaxed">${s.points[0].substring(0, 30)}...</p>
+                    </div>
+                `).join('');
+            },
+
+            openStrategy: function(id) {
+                const s = this.data.strategies.find(x => x.id === id);
+                document.getElementById('modal-chapter').innerText = s.chapter;
+                document.getElementById('modal-title').innerText = s.title;
+                document.getElementById('modal-metaphor').innerText = s.metaphor;
+                document.getElementById('modal-points').innerHTML = s.points.map(p => `<li class="flex items-start gap-3"><div class="w-5 h-5 rounded-full bg-lab-100 flex items-center justify-center text-[10px] text-lab-600 mt-1"><i class="fas fa-check"></i></div><span class="text-slate-600 text-sm font-medium leading-relaxed">${p}</span></li>`).join('');
+                this.renderSimulator(id);
+                document.getElementById('strategy-modal').classList.remove('hidden');
+            },
+
+            renderSimulator: function(id) {
+                const container = document.getElementById('modal-interactive-content');
+                container.innerHTML = '';
+                if (id === 1) { // 氣氛
+                    container.innerHTML = `<div class="flex flex-col h-full space-y-6"><div id="ion-box" class="flex-1 bg-slate-900 rounded-[2rem] relative overflow-hidden flex items-center justify-center"><div id="atmo-message" class="text-white text-xs font-bold z-10 bg-black/40 px-4 py-2 rounded-full backdrop-blur"></div></div><div class="space-y-4 bg-white p-6 rounded-3xl shadow-sm border"><div class="flex justify-between items-end"><label class="text-xs font-black text-slate-400 uppercase tracking-widest">介入程度控制盤</label><span id="inter-val" class="text-sm font-black text-lab-600">50%</span></div><input type="range" min="0" max="100" value="50" oninput="app.simCh1(this.value)" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-lab-600"><div class="flex justify-between text-[10px] font-bold text-slate-400"><span>低介入(放任)</span><span>催化劑模式</span><span>高介入(教條)</span></div></div></div>`;
+                    this.simCh1(50);
+                } else if (id === 2) { // 參與
+                    container.innerHTML = `<div class="space-y-8 flex flex-col h-full"><div class="flex bg-slate-100 p-1.5 rounded-2xl border-2 border-slate-200"><button onclick="app.simCh2('low')" id="btn-low" class="flex-1 py-3 rounded-xl text-xs font-black transition-all bg-white shadow-sm border border-slate-200">低年級: 結構化</button><button onclick="app.simCh2('high')" id="btn-high" class="flex-1 py-3 rounded-xl text-xs font-black transition-all text-slate-400">高年級: 動態化</button></div><div id="part-box" class="flex-1 border-4 border-dashed border-slate-200 rounded-[2.5rem] flex flex-wrap gap-4 p-8 justify-center items-center content-center transition-all"></div><p id="part-desc" class="text-center text-xs text-slate-500 font-bold bg-white p-4 rounded-2xl shadow-sm"></p></div>`;
+                    this.simCh2('low');
+                } else if (id === 3) { // 教材
+                    container.innerHTML = `<div class="space-y-6 h-full flex flex-col justify-center"><p class="text-xs font-black text-slate-400 text-center uppercase tracking-widest">教材剪裁與重構測試</p><div class="comic-bubble bg-white p-4 text-xs italic text-slate-400 line-through">「課本定義：責任即盡到本份，準時提交作業...」(原始藍本)</div><div class="flex justify-center my-4"><i class="fas fa-arrow-down text-emerald-500 text-2xl animate-bounce"></i></div><div class="p-6 bg-emerald-50 border-4 border-emerald-400 rounded-3xl trace-card"><p class="text-xs font-black text-emerald-800 mb-1 uppercase">✨ 重構後的劇場腳本：</p><p class="text-sm font-bold text-emerald-900">「如果組員不配合，你會選擇沈默代勞還是爭取公平？」</p></div></div>`;
+                } else if (id === 4) { // 痕跡
+                    container.innerHTML = `<div class="flex flex-col h-full space-y-6"><p class="text-xs font-black text-slate-400 uppercase">點擊標籤採集價值證據：</p><div class="flex flex-wrap gap-2">${Object.keys(this.data.traces).map(k => `<button onclick="app.showTrace('${k}')" class="px-3 py-1.5 bg-white border-2 border-slate-200 rounded-full text-[10px] font-bold hover:border-indigo-600 transition-all shadow-sm"># ${k}</button>`).join('')}</div><div id="trace-display" class="flex-1 bg-[#fffbeb] border-4 border-amber-200 rounded-[2.5rem] p-8 flex items-center justify-center text-center"><p class="text-slate-400 italic text-sm">選擇價值標籤以顯示校園痕跡案例</p></div></div>`;
+                } else if (id === 5) { // 價值澄清
+                    this.renderDilemmaSelect();
+                }
+            },
+
+            simCh1: function(val) {
+                const box = document.getElementById('ion-box');
+                const label = document.getElementById('inter-val');
+                const msg = document.getElementById('atmo-message');
+                box.innerHTML = '<div id="atmo-message" class="text-white text-xs font-bold z-10 bg-black/40 px-4 py-2 rounded-full backdrop-blur"></div>';
+                const v = parseInt(val);
+                let color, ionCount, speed, text;
+                if (v < 30) { color = "bg-red-400"; ionCount = 30; speed = "0.8s"; text = "放任模式：互動過熱但缺乏方向"; }
+                else if (v > 70) { color = "bg-blue-400"; ionCount = 6; speed = "10s"; text = "主角模式：氣氛冷卻，學生被動"; }
+                else { color = "bg-teal-400"; ionCount = 18; speed = "3s"; text = "催化劑模式：理想共振，心房打開"; }
+                label.innerText = `${v}%`;
+                document.getElementById('atmo-message').innerText = text;
+                for (let i = 0; i < ionCount; i++) {
+                    const ion = document.createElement('div');
+                    ion.className = `ion ${color} floating-sphere`;
+                    const size = Math.random() * 20 + 10 + 'px';
+                    ion.style.width = size; ion.style.height = size;
+                    ion.style.left = Math.random() * 90 + '%'; ion.style.top = Math.random() * 90 + '%';
+                    ion.style.animationDuration = speed; ion.style.opacity = "0.5";
+                    box.appendChild(ion);
+                }
+            },
+
+            simCh2: function(mode) {
+                const box = document.getElementById('part-box');
+                const desc = document.getElementById('part-desc');
+                const bL = document.getElementById('btn-low');
+                const bH = document.getElementById('btn-high');
+                if (mode === 'low') {
+                    bL.className = "flex-1 py-3 rounded-xl text-xs font-black transition-all bg-white shadow-sm border border-slate-200";
+                    bH.className = "flex-1 py-3 rounded-xl text-xs font-black transition-all text-slate-400";
+                    box.innerHTML = '<div class="w-12 h-12 bg-amber-400 rounded-lg shadow-lg flex items-center justify-center text-white"><i class="fas fa-cube"></i></div>'.repeat(4);
+                    desc.innerText = "低年級：結構化模式。像砌樂高積木一樣穩步討論。";
+                } else {
+                    bH.className = "flex-1 py-3 rounded-xl text-xs font-black transition-all bg-white shadow-sm border border-slate-200";
+                    bL.className = "flex-1 py-3 rounded-xl text-xs font-black transition-all text-slate-400";
+                    box.innerHTML = `<div class="w-14 h-14 bg-rose-500 rounded-full shadow-xl flex items-center justify-center text-white animate-bounce" style="animation-duration: 0.5s"><i class="fas fa-bolt"></i></div><div class="w-14 h-14 bg-lab-500 rounded-full shadow-xl flex items-center justify-center text-white animate-bounce" style="animation-duration: 0.7s"><i class="fas fa-fire"></i></div><div class="w-14 h-14 bg-amber-500 rounded-full shadow-xl flex items-center justify-center text-white animate-duration: 0.6s"><i class="fas fa-star"></i></div>`;
+                    desc.innerText = "高年級：動態激勵模式。加入挑戰與限時回饋，燃點共振。";
+                }
+            },
+
+            showTrace: function(key) {
+                const display = document.getElementById('trace-display');
+                const items = this.data.traces[key];
+                display.innerHTML = `<div class="w-full space-y-4 animate-fade-in"><div class="inline-block bg-indigo-600 text-white px-4 py-1 rounded-lg text-xs font-black mb-2 shadow-lg">價值目標：${key}</div><div class="grid grid-cols-1 gap-3">${items.map(ex => `<div class="bg-white p-4 rounded-2xl border-2 border-amber-300 shadow-sm flex items-center gap-3 trace-card"><i class="fas fa-fingerprint text-amber-500"></i><p class="text-xs font-black text-slate-700">${ex}</p></div>`).join('')}</div></div>`;
+            },
+
+            renderDilemmaSelect: function() {
+                const container = document.getElementById('modal-interactive-content');
+                container.innerHTML = `<div class="space-y-4 flex flex-col h-full"><p class="text-xs font-black text-slate-400 uppercase tracking-widest">請選擇一個校園案例進行「價值澄清」：</p><div class="grid grid-cols-1 gap-3 overflow-y-auto pr-2">${this.data.dilemmas.map((d, i) => `<button onclick="app.showDilemma(${i})" class="p-4 bg-white border-2 border-slate-200 rounded-2xl text-left hover:border-rose-500 transition-all group flex items-center justify-between"><div><span class="text-[10px] font-black text-rose-400 uppercase">Case 0${i+1}</span><p class="text-sm font-black text-slate-700">${d.title}</p></div><i class="fas fa-arrow-right text-slate-200 group-hover:text-rose-500"></i></button>`).join('')}</div></div>`;
+            },
+
+            showDilemma: function(idx) {
+                const d = this.data.dilemmas[idx];
+                this.state.currentDilemma = idx;
+                this.state.selectedOption = null;
+                this.renderDilemmaUI();
+            },
+
+            renderDilemmaUI: function() {
+                const d = this.data.dilemmas[this.state.currentDilemma];
+                const container = document.getElementById('modal-interactive-content');
+                
+                let optionContent = '';
+                if (this.state.selectedOption) {
+                    const questions = this.state.selectedOption === 'A' ? d.explanationA : d.explanationB;
+                    optionContent = `
+                        <div class="mt-6 p-6 bg-amber-50 rounded-[2rem] border-2 border-amber-200 shadow-inner animate-fade-in">
+                            <div class="flex items-center gap-2 mb-4">
+                                <i class="fas fa-magnifying-glass text-amber-600"></i>
+                                <h6 class="text-xs font-black text-amber-700 uppercase tracking-widest">針對「抉擇 ${this.state.selectedOption}」的引導對話：</h6>
+                            </div>
+                            <div class="space-y-3">
+                                ${questions.map(q => `
+                                    <div class="bg-white/70 p-3 rounded-xl text-[11px] font-bold text-slate-700 flex gap-2 border border-white">
+                                        <i class="fas fa-comment-dots text-amber-400 mt-1"></i>
+                                        <p>${q}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <button onclick="app.state.selectedOption = null; app.renderDilemmaUI();" class="mt-4 text-[10px] font-black text-amber-600 hover:underline">考慮另一個抉擇</button>
+                        </div>
+                    `;
+                }
+
+                container.innerHTML = `
+                    <div class="space-y-6 animate-fade-in py-2">
+                        <div class="comic-bubble">
+                            <p class="font-black text-slate-800 text-sm mb-6 leading-relaxed">「${d.situation}」</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <button onclick="app.selectCaseOption('A')" class="p-4 border-2 rounded-2xl transition-all text-left ${this.state.selectedOption === 'A' ? 'bg-rose-50 border-rose-500 shadow-md' : 'bg-white border-slate-200 hover:border-rose-400'}">
+                                    <span class="text-[10px] font-black text-rose-500 uppercase block mb-1">抉擇 A</span>
+                                    <p class="text-xs font-bold text-slate-700">${d.optionA}</p>
+                                </button>
+                                <button onclick="app.selectCaseOption('B')" class="p-4 border-2 rounded-2xl transition-all text-left ${this.state.selectedOption === 'B' ? 'bg-slate-100 border-slate-800 shadow-md' : 'bg-white border-slate-200 hover:border-slate-400'}">
+                                    <span class="text-[10px] font-black text-slate-500 uppercase block mb-1">抉擇 B</span>
+                                    <p class="text-xs font-bold text-slate-700">${d.optionB}</p>
+                                </button>
+                            </div>
+                        </div>
+                        ${optionContent}
+                        <div class="pt-4">
+                            <button onclick="app.renderDilemmaSelect()" class="text-xs font-black text-slate-400 hover:text-rose-500 transition-all flex items-center gap-2">
+                                <i class="fas fa-arrow-left"></i> 返回案例清單
+                            </button>
+                        </div>
+                    </div>
+                `;
+            },
+
+            selectCaseOption: function(opt) {
+                this.state.selectedOption = opt;
+                this.renderDilemmaUI();
+                setTimeout(() => {
+                    const chamber = document.getElementById('sim-container');
+                    chamber.scrollTo({ top: chamber.scrollHeight, behavior: 'smooth' });
+                }, 100);
+            },
+
+            closeModal: function() { 
+                document.getElementById('strategy-modal').classList.add('hidden'); 
+                this.state.currentDilemma = null;
+                this.state.selectedOption = null;
+            }
+        };
+        window.onload = function() { app.init(); };
+    </script>
+</body>
+</html>
